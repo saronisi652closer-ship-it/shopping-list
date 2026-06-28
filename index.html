@@ -6,451 +6,521 @@
   <title>在庫＆買い物メモ</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
-
-  <!-- favicon / app icon -->
   <link rel="icon" href="./icons/favicon-32.png" sizes="32x32">
   <link rel="icon" href="./icons/favicon-16.png" sizes="16x16">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 
-  <!-- iOS PWA -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="在庫＆買い物メモ">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-
-  <!-- Android/Chrome -->
   <meta name="theme-color" content="#0b0d12">
 
-  <!-- iOS splash (最低限セット) -->
   <link rel="apple-touch-startup-image" href="./splash/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
   <link rel="apple-touch-startup-image" href="./splash/splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)">
   <link rel="apple-touch-startup-image" href="./splash/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)">
   <link rel="apple-touch-startup-image" href="./splash/splash-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3)">
   <link rel="apple-touch-startup-image" href="./splash/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
-  <!-- iOS向け（重複してても害は少ないけど、整理） -->
-  <meta name="apple-mobile-web-app-title" content="在庫＆買い物メモ">
-
   <style>
     :root{
       --bg:#0b0d12;
-      --muted:#9aa4b2;
+      --surface: #111520;
+      --muted:#7a8799;
       --text:#e8eef7;
       --accent:#7aa2ff;
-      --danger:#ff5c7a;
+      --danger:#ff8562;
+      --danger-soft: rgba(255,133,98,.12);
+      --danger-border: rgba(255,133,98,.38);
       --warn:#ffcc66;
       --ok:#4de1a6;
-      --shadow: 0 8px 24px rgba(0,0,0,.35);
+      --shadow: 0 8px 32px rgba(0,0,0,.45);
       --radius:16px;
+
+      /* カテゴリボーダー色 */
+      --cat-reizo: #60c7ff;
+      --cat-reito: #a78bfa;
+      --cat-joon: #fbbf24;
+      --cat-nichiyohin: #34d399;
+      --cat-inryo: #38bdf8;
+      --cat-choumiryo: #f9a8d4;
+      --cat-other: #6b7280;
     }
-    *{box-sizing:border-box}
+
+    *{ box-sizing:border-box; }
     body{
       margin:0;
       font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Noto Sans JP",sans-serif;
-      background: radial-gradient(1200px 800px at 20% 0%, #131a2b 0%, var(--bg) 55%) fixed;
+      background: radial-gradient(1400px 900px at 15% -5%, #131e35 0%, var(--bg) 60%) fixed;
       color:var(--text);
     }
 
+    /* ===== HEADER ===== */
     header{
-      position: sticky; top:0; z-index:10;
-      padding:12px 14px 10px;
-      backdrop-filter: blur(12px);
-      background: rgba(11,13,18,.72);
-      border-bottom:1px solid rgba(255,255,255,.06);
+      position:sticky; top:0; z-index:10;
+      padding:10px 14px 8px;
+      backdrop-filter:blur(16px);
+      background:rgba(11,13,18,.80);
+      border-bottom:1px solid rgba(255,255,255,.07);
     }
-    .topbar{display:flex; gap:10px; align-items:center; justify-content:space-between;}
-    .title{font-weight:1000; letter-spacing:.02em; font-size:16px;}
+    .topbar{
+      display:flex; gap:10px; align-items:center; justify-content:space-between;
+    }
+    .title{
+      font-weight:900; letter-spacing:.03em; font-size:15px;
+      background: linear-gradient(90deg, #e8eef7 60%, #7aa2ff);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    }
+    .topbar-right{ display:flex; gap:8px; align-items:center; }
     .pill{
-      display:inline-flex; align-items:center; gap:8px;
-      padding:8px 10px;
+      display:inline-flex; align-items:center; gap:6px;
+      padding:6px 10px;
       border-radius:999px;
-      background: rgba(255,255,255,.06);
+      background:rgba(255,255,255,.06);
       border:1px solid rgba(255,255,255,.08);
       color:var(--muted);
       font-size:12px;
       white-space:nowrap;
     }
-    .noticebar{
-      margin-top:10px;
-      display:none;
-      gap:10px;
-      align-items:center;
-      justify-content:space-between;
-      padding:10px 12px;
-      border-radius: 14px;
-      border:1px solid rgba(255,92,122,.35);
-      background: rgba(255,92,122,.10);
-      color:#ffd3dc;
+
+    /* スリムトグル（ヘッダー右上の小さいやつ） */
+    .slim-toggle{
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.06);
+      color:var(--muted);
+      font-size:11px;
       font-weight:900;
+      cursor:pointer;
+      white-space:nowrap;
+      transition: background .15s, color .15s, border-color .15s;
     }
-    .noticebar.show{display:flex}
-    .noticebar small{font-weight:700; color:#ffd3dc; opacity:.85}
+    .slim-toggle.active{
+      background:rgba(122,162,255,.18);
+      border-color:rgba(122,162,255,.40);
+      color:var(--accent);
+    }
+
+    /* ===== NOTICEBAR ===== */
+    .noticebar{
+      margin-top:8px;
+      display:none;
+      gap:10px; align-items:center; justify-content:space-between;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid var(--danger-border);
+      background:var(--danger-soft);
+      color:#ffd5c8;
+      font-weight:900;
+      cursor:pointer;
+    }
+    .noticebar.show{ display:flex; }
+    .noticebar small{ font-weight:700; color:#ffd5c8; opacity:.8; }
+
+    /* ===== TABS（主2つのみ） ===== */
     .tabs{
-      margin-top:10px;
+      margin-top:8px;
       display:grid;
-      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-columns:1fr 1fr;
       gap:8px;
     }
     .tabbtn{
-      border:none;
-      padding:10px 12px;
-      border-radius: 12px;
-      cursor:pointer;
-      font-weight:1000;
-      background: rgba(255,255,255,.06);
-      border:1px solid rgba(255,255,255,.12);
-      color: var(--text);
-      display:flex; align-items:center; justify-content:center; gap:10px;
-    }
-    .tabbtn.active{
-      background: rgba(122,162,255,.18);
-      border:1px solid rgba(122,162,255,.35);
-    }
-    .badge{
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      min-width:24px;
-      padding:4px 8px;
-      border-radius:999px;
-      font-size:12px;
-      font-weight:1000;
-      background: rgba(255,92,122,.18);
-      border:1px solid rgba(255,92,122,.35);
-      color:#ffd3dc;
-    }
-
-    main{padding:14px; max-width:980px; margin:0 auto}
-    .grid{display:grid; gap:12px}
-    .card{
-      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.03));
-      border:1px solid rgba(255,255,255,.08);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      overflow:hidden;
-    }
-    .card h2{margin:0; padding:12px 12px 0; font-size:14px; color:#d9e4ff; letter-spacing:.02em;}
-    .card .sub{padding:6px 12px 10px; color:var(--muted); font-size:12px;}
-    .toolbar{
-      padding:12px;
-      border-top:1px solid rgba(255,255,255,.06);
-      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
-    }
-    input, select, button, textarea{font: inherit; color: var(--text);}
-    input, select, textarea{
-      background: rgba(0,0,0,.18);
-      border: 1px solid rgba(255,255,255,.12);
-      border-radius: 12px;
-      padding: 10px 10px;
-      outline:none;
-      width:100%;
-    }
-    input:focus, select:focus, textarea:focus{
-      border-color: rgba(122,162,255,.6);
-      box-shadow: 0 0 0 3px rgba(122,162,255,.15);
-    }
-    .btn{
-      border:none;
-      background: rgba(122,162,255,.18);
-      border:1px solid rgba(122,162,255,.35);
+      border:1px solid rgba(255,255,255,.10);
       padding:10px 12px;
       border-radius:12px;
       cursor:pointer;
-      font-weight:1000;
+      font-weight:900;
+      background:rgba(255,255,255,.05);
+      color:var(--text);
+      display:flex; align-items:center; justify-content:center; gap:8px;
+      transition: background .15s, border-color .15s;
     }
-    .btn:active{transform: translateY(1px)}
+    .tabbtn:active{ transform:translateY(1px); }
+    .tabbtn.active{
+      background:rgba(122,162,255,.18);
+      border-color:rgba(122,162,255,.40);
+    }
+    .badge{
+      display:inline-flex; align-items:center; justify-content:center;
+      min-width:22px; padding:3px 7px;
+      border-radius:999px;
+      font-size:11px; font-weight:900;
+      background:rgba(255,133,98,.20);
+      border:1px solid var(--danger-border);
+      color:#ffd5c8;
+    }
+
+    /* ===== MAIN LAYOUT ===== */
+    main{ padding:12px; max-width:980px; margin:0 auto; }
+    .grid{ display:grid; gap:12px; }
+
+    /* ===== CARD ===== */
+    .card{
+      background:linear-gradient(160deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,.025) 100%);
+      border:1px solid rgba(255,255,255,.09);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .card h2{
+      margin:0; padding:14px 14px 0;
+      font-size:13px; font-weight:900;
+      color:#c8d8ff; letter-spacing:.04em; text-transform:uppercase;
+    }
+    .card .sub{ padding:4px 14px 10px; color:var(--muted); font-size:11px; }
+
+    .toolbar{
+      padding:10px 12px;
+      border-top:1px solid rgba(255,255,255,.06);
+      display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+    }
+
+    /* ===== FORM INPUTS ===== */
+    input, select, button, textarea{ font:inherit; color:var(--text); }
+    input, select, textarea{
+      background:rgba(0,0,0,.22);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:12px;
+      padding:10px 12px;
+      outline:none;
+      width:100%;
+      transition:border-color .15s, box-shadow .15s;
+    }
+    input:focus, select:focus, textarea:focus{
+      border-color:rgba(122,162,255,.55);
+      box-shadow:0 0 0 3px rgba(122,162,255,.13);
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn{
+      border:none;
+      background:rgba(122,162,255,.16);
+      border:1px solid rgba(122,162,255,.32);
+      padding:10px 14px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:900;
+      white-space:nowrap;
+      transition:background .12s, transform .08s;
+    }
+    .btn:active{ transform:translateY(1px); }
     .btn.secondary{
-      background: rgba(255,255,255,.06);
-      border:1px solid rgba(255,255,255,.12);
-      font-weight:1000;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.11);
     }
-    .btn.danger{background: rgba(255,92,122,.14); border:1px solid rgba(255,92,122,.35);}
-    .btn.ok{background: rgba(77,225,166,.14); border:1px solid rgba(77,225,166,.35);}
-    .btn.small{padding:8px 10px; border-radius:10px; font-size:12px}
-    .split{display:grid; grid-template-columns: 1fr; gap:12px;}
-    @media (min-width:860px){ .split{grid-template-columns: 1.2fr .8fr;} }
+    .btn.danger{
+      background:var(--danger-soft);
+      border:1px solid var(--danger-border);
+      color:#ffd5c8;
+    }
+    .btn.ok{
+      background:rgba(77,225,166,.14);
+      border:1px solid rgba(77,225,166,.35);
+      color:#caffef;
+    }
+    .btn.small{ padding:7px 11px; border-radius:10px; font-size:12px; }
 
-    .form{
-      padding:12px;
-      display:grid;
-      gap:10px;
-      grid-template-columns: 1fr;
-    }
-    @media (min-width:560px){
-      .form{grid-template-columns: 1fr 1fr;}
-      .form .full{grid-column: 1 / -1;}
-    }
-
+    /* ===== KPI ===== */
     .kpi{
       display:grid; gap:10px;
-      grid-template-columns: repeat(3,1fr);
-      padding:12px;
+      grid-template-columns:repeat(3,1fr);
+      padding:10px 12px 14px;
     }
     .kpi .box{
-      background: rgba(0,0,0,.18);
-      border:1px solid rgba(255,255,255,.10);
-      border-radius: 14px;
-      padding:10px;
-      min-height:70px;
+      background:rgba(0,0,0,.20);
+      border:1px solid rgba(255,255,255,.09);
+      border-radius:14px;
+      padding:12px 10px;
     }
-    .kpi .num{font-size:22px; font-weight:1100}
-    .kpi .label{font-size:12px; color:var(--muted)}
+    .kpi .num{
+      font-size:28px; font-weight:900;
+      line-height:1.1;
+      background:linear-gradient(135deg,#e8eef7,#7aa2ff);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    }
+    .kpi .box.danger .num{
+      background:linear-gradient(135deg,#ffd5c8,#ff8562);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    }
+    .kpi .box.warn .num{
+      background:linear-gradient(135deg,#ffe7b3,#ffcc66);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    }
+    .kpi .label{ font-size:11px; color:var(--muted); margin-top:4px; }
 
+    /* ===== TAGS ===== */
     .tag{
-      display:inline-flex; align-items:center; gap:6px;
-      padding:6px 10px;
-      background: rgba(255,255,255,.06);
-      border:1px solid rgba(255,255,255,.10);
+      display:inline-flex; align-items:center; gap:5px;
+      padding:4px 9px;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.09);
       border-radius:999px;
-      color:var(--muted);
-      font-size:12px;
+      color:var(--muted); font-size:11px;
     }
-    .tag.danger{border-color: rgba(255,92,122,.35); color:#ffd3dc; background: rgba(255,92,122,.10)}
-    .tag.warn{border-color: rgba(255,204,102,.40); color:#ffe7b3; background: rgba(255,204,102,.10)}
-    .tag.ok{border-color: rgba(77,225,166,.35); color:#caffef; background: rgba(77,225,166,.10)}
+    .tag.danger{ border-color:var(--danger-border); color:#ffd5c8; background:var(--danger-soft); }
+    .tag.warn{ border-color:rgba(255,204,102,.38); color:#ffe7b3; background:rgba(255,204,102,.10); }
+    .tag.ok{ border-color:rgba(77,225,166,.35); color:#caffef; background:rgba(77,225,166,.10); }
 
-    .list{padding: 8px 0 10px; border-top:1px solid rgba(255,255,255,.06);}
+    /* ===== LIST / ITEMS ===== */
+    .list{ padding:4px 0 8px; border-top:1px solid rgba(255,255,255,.06); }
     .item{
       display:grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns:1fr auto;
       gap:10px;
-      padding:10px 12px;
-      border-bottom:1px solid rgba(255,255,255,.06);
+      padding:10px 14px;
+      border-bottom:1px solid rgba(255,255,255,.05);
       align-items:center;
+      border-left:3px solid transparent;
+      transition:background .1s;
     }
-    .item:last-child{border-bottom:none}
-    .name{font-weight:1100}
-    .meta{font-size:12px; color:var(--muted); margin-top:6px; display:flex; gap:8px; flex-wrap:wrap}
-    .right{display:flex; gap:8px; align-items:center; justify-content:flex-end; flex-wrap:wrap}
-    .qty{
-      font-variant-numeric: tabular-nums;
-      font-weight:1100;
-      padding:6px 10px;
-      border-radius: 12px;
-      background: rgba(0,0,0,.18);
-      border:1px solid rgba(255,255,255,.10);
-      min-width: 64px;
-      text-align:center;
-    }
-    .mini{color:var(--muted); font-size:12px; line-height:1.4;}
-    .hint{font-size:12px; color:var(--muted); margin-top:6px;}
-    .footer-actions{padding:12px; border-top:1px solid rgba(255,255,255,.06); display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;}
+    .item:last-child{ border-bottom:none; }
+    .item:hover{ background:rgba(255,255,255,.025); }
 
-    /* Shopping List (旧 Purchase Mode) */
+    /* カテゴリ別ボーダー */
+    .item[data-cat="冷蔵庫"]{ border-left-color:var(--cat-reizo); }
+    .item[data-cat="冷凍庫"]{ border-left-color:var(--cat-reito); }
+    .item[data-cat="常温"]{ border-left-color:var(--cat-joon); }
+    .item[data-cat="日用品"]{ border-left-color:var(--cat-nichiyohin); }
+    .item[data-cat="飲料"]{ border-left-color:var(--cat-inryo); }
+    .item[data-cat="調味料"]{ border-left-color:var(--cat-choumiryo); }
+
+    .name{ font-weight:900; font-size:15px; }
+    .meta{ font-size:11px; color:var(--muted); margin-top:6px; display:flex; gap:6px; flex-wrap:wrap; }
+    .right{ display:flex; gap:6px; align-items:center; justify-content:flex-end; flex-wrap:wrap; }
+
+    /* 在庫数＋±ボタンを大きく */
+    .qty-group{
+      display:flex; align-items:center; gap:4px;
+    }
+    .qty{
+      font-variant-numeric:tabular-nums;
+      font-weight:900;
+      padding:8px 12px;
+      border-radius:12px;
+      background:rgba(0,0,0,.20);
+      border:1px solid rgba(255,255,255,.09);
+      min-width:60px;
+      text-align:center;
+      font-size:15px;
+    }
+    /* ±ボタンを大きく */
+    .btn-qty{
+      width:40px; height:40px;
+      border-radius:12px;
+      font-size:18px;
+      font-weight:900;
+      display:flex; align-items:center; justify-content:center;
+      border:1px solid rgba(255,255,255,.11);
+      background:rgba(255,255,255,.06);
+      cursor:pointer;
+      transition:background .12s, transform .08s;
+      flex-shrink:0;
+    }
+    .btn-qty:active{ transform:translateY(1px); }
+    .btn-qty.inc{ border-color:rgba(77,225,166,.32); background:rgba(77,225,166,.10); }
+    .btn-qty.dec{ border-color:rgba(255,133,98,.28); background:rgba(255,133,98,.08); }
+
+    .mini{ color:var(--muted); font-size:11px; line-height:1.4; }
+    .hint{ font-size:11px; color:var(--muted); margin-top:5px; }
+    .muted{ color:var(--muted); }
+    .footer-actions{
+      padding:10px 12px;
+      border-top:1px solid rgba(255,255,255,.06);
+      display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;
+    }
+
+    /* ===== FORM (品目追加) ===== */
+    /* 折りたたみヘッダー */
+    .form-toggle{
+      display:flex; align-items:center; justify-content:space-between;
+      padding:12px 14px;
+      cursor:pointer;
+      border-top:1px solid rgba(255,255,255,.06);
+      user-select:none;
+    }
+    .form-toggle:hover{ background:rgba(255,255,255,.025); }
+    .form-toggle .arrow{
+      color:var(--muted); font-size:13px;
+      transition:transform .2s;
+    }
+    .form-toggle.open .arrow{ transform:rotate(180deg); }
+    .form-body{
+      overflow:hidden;
+      max-height:0;
+      transition:max-height .3s ease;
+    }
+    .form-body.open{ max-height:1000px; }
+
+    .form{
+      padding:12px 14px;
+      display:grid; gap:10px;
+      grid-template-columns:1fr;
+    }
+    @media (min-width:560px){
+      .form{ grid-template-columns:1fr 1fr; }
+      .form .full{ grid-column:1 / -1; }
+    }
+
+    /* ===== SPLIT LAYOUT ===== */
+    .split{ display:grid; gap:12px; }
+    @media (min-width:860px){ .split{ grid-template-columns:1.2fr .8fr; } }
+
+    /* ===== 検索バー（クリアボタン付き） ===== */
+    .search-wrap{
+      position:relative; flex:1 1 220px;
+    }
+    .search-wrap input{ padding-right:32px; }
+    .search-clear{
+      position:absolute; right:10px; top:50%; transform:translateY(-50%);
+      background:none; border:none; color:var(--muted);
+      font-size:15px; cursor:pointer; padding:2px 4px;
+      display:none;
+      line-height:1;
+    }
+    .search-clear.show{ display:block; }
+
+    /* ===== PURCHASE MODE (買い物リストタブ) ===== */
     .purchaseModeTop{
-      padding:12px;
-      display:flex;
-      gap:10px;
-      flex-wrap:wrap;
-      align-items:center;
-      justify-content:space-between;
+      padding:10px 12px;
+      display:flex; gap:8px; flex-wrap:wrap;
+      align-items:center; justify-content:space-between;
       border-top:1px solid rgba(255,255,255,.06);
     }
     .buyCard{
-      padding:10px 12px;
-      border-bottom:1px solid rgba(255,255,255,.06);
-      display:flex;
-      gap:10px;
-      align-items:flex-start;
-      justify-content:space-between;
+      padding:12px 14px;
+      border-bottom:1px solid rgba(255,255,255,.05);
+      display:flex; gap:10px; align-items:flex-start; justify-content:space-between;
+      border-left:3px solid transparent;
+      transition:background .1s;
     }
-    .buyLeft{min-width:0; flex:1}
+    .buyCard:hover{ background:rgba(255,255,255,.025); }
+    .buyCard[data-cat="冷蔵庫"]{ border-left-color:var(--cat-reizo); }
+    .buyCard[data-cat="冷凍庫"]{ border-left-color:var(--cat-reito); }
+    .buyCard[data-cat="常温"]{ border-left-color:var(--cat-joon); }
+    .buyCard[data-cat="日用品"]{ border-left-color:var(--cat-nichiyohin); }
+    .buyCard[data-cat="飲料"]{ border-left-color:var(--cat-inryo); }
+    .buyCard[data-cat="調味料"]{ border-left-color:var(--cat-choumiryo); }
+
+    .buyLeft{ min-width:0; flex:1; }
     .buyTitle{
-      font-weight:1100;
-      font-size:16px;
+      font-weight:900; font-size:16px;
       overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     }
     .buySub{
-      color:var(--muted);
-      font-size:12px;
-      margin-top:6px;
-      display:flex;
-      gap:8px;
-      flex-wrap:wrap;
+      color:var(--muted); font-size:11px; margin-top:6px;
+      display:flex; gap:6px; flex-wrap:wrap;
     }
-
     .checkBtn{
       width:100%;
-      padding:12px 14px;
-      border-radius:14px;
-      font-weight:1100;
-      border:1px solid rgba(255,255,255,.14);
-      background: rgba(255,255,255,.06);
-      cursor:pointer;
+      padding:10px 12px;
+      border-radius:12px; font-weight:900;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.06);
+      cursor:pointer; transition:background .12s;
     }
     .checkBtn.done{
-      background: rgba(77,225,166,.14);
-      border-color: rgba(77,225,166,.35);
+      background:rgba(77,225,166,.14);
+      border-color:rgba(77,225,166,.35);
+      color:#caffef;
     }
-    .quickRow{display:flex; gap:8px; width:100%}
-    .quickRow .btn{flex:1}
-    .qtyInputRow{display:flex; gap:8px; width:100%}
-    .qtyInputRow input{flex:1; padding:10px; border-radius:12px}
-    .qtyInputRow .btn{white-space:nowrap}
+    .quickRow{ display:flex; gap:6px; width:100%; }
+    .quickRow .btn{ flex:1; }
+    .qtyInputRow{ display:flex; gap:6px; width:100%; }
+    .qtyInputRow input{ flex:1; padding:9px 10px; border-radius:11px; }
+    .qtyInputRow .btn{ white-space:nowrap; }
 
-    /* Dialog */
+    /* ===== DIALOG ===== */
     .dialog{
-      position: fixed; inset:0; z-index:50;
-      background: rgba(0,0,0,.55);
-      display:none;
-      align-items:center; justify-content:center;
+      position:fixed; inset:0; z-index:50;
+      background:rgba(0,0,0,.60);
+      display:none; align-items:center; justify-content:center;
       padding:14px;
+      backdrop-filter:blur(4px);
     }
-    .dialog.open{display:flex}
+    .dialog.open{ display:flex; }
     .modal{
-      width:min(860px, 100%);
-      background: rgba(18,22,34,.96);
+      width:min(860px,100%);
+      background:rgba(16,20,32,.97);
       border:1px solid rgba(255,255,255,.12);
-      border-radius: 18px;
-      box-shadow: var(--shadow);
+      border-radius:18px;
+      box-shadow:var(--shadow);
       overflow:hidden;
     }
     .modal header{
-      position: unset;
-      background: transparent;
-      border-bottom:1px solid rgba(255,255,255,.06);
-      padding:12px;
+      position:unset;
+      background:transparent;
+      border-bottom:1px solid rgba(255,255,255,.07);
+      padding:12px 14px;
     }
-    .modal .body{padding:12px}
-    .modal .body textarea{min-height:260px}
-    .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
-    .muted{color:var(--muted)}
+    .modal .body{ padding:12px 14px; }
+    .modal .body textarea{ min-height:240px; }
+    .row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 
-    /* ===== Slim mode ===== */
-    :root{ --chipH: 28px; }
+    /* ===== CATEGORY ICON ===== */
+    .catIcon{
+      display:inline-flex; align-items:center; justify-content:center;
+      width:26px; height:26px;
+      border-radius:9px;
+      background:rgba(255,255,255,.07);
+      border:1px solid rgba(255,255,255,.10);
+      font-size:15px;
+      flex-shrink:0;
+    }
+    .nameRow{ display:flex; align-items:center; gap:8px; }
 
+    /* ===== SLIM MODE ===== */
     .compact .metaCol,
     .compact .hint,
     .compact .footerHint,
     .compact .detailBlock,
     .compact .categoryBadge,
-    .compact .targetBadge { display:none !important; }
-
-    @media (max-width: 480px){
-      body.autoCompact .metaCol,
-      body.autoCompact .hint,
-      body.autoCompact .footerHint,
-      body.autoCompact .detailBlock,
-      body.autoCompact .categoryBadge,
-      body.autoCompact .targetBadge { display:none !important; }
-    }
-
+    .compact .targetBadge,
     .compact .sub,
     .compact .noticebar,
-    .compact .hint,
     .compact .help,
     .compact .desc,
     .compact .kpi,
     .compact .footer,
     .compact .foot,
-    .compact small {
-      display: none !important;
-    }
-
-    .quickRow{ width:100%; }
+    .compact small { display:none !important; }
 
     body.compact #purchaseList .buySub,
-    body.compact #purchaseList .buyActions{
-      display: none !important;
-    }
-    body.compact #purchaseList .buyCard{
-      padding: 12px !important;
-      align-items: center;
-    }
+    body.compact #purchaseList .buyActions{ display:none !important; }
+    body.compact #purchaseList .buyCard{ padding:10px 14px !important; align-items:center; }
     body.compact #purchaseList .buyTitle{
-      display:flex !important;
-      align-items:center;
-      justify-content:space-between;
-      gap:10px;
+      display:flex !important; align-items:center; justify-content:space-between; gap:10px;
     }
     body.compact #purchaseList .buyName{
-      min-width:0;
-      overflow:hidden;
-      text-overflow:ellipsis;
-      white-space:nowrap;
+      min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     }
 
     @media (max-width:520px){
-
-      #purchaseList .buyCard{
-        flex-direction: column;
-        align-items: stretch;
-      }
-
+      #purchaseList .buyCard{ flex-direction:column; align-items:stretch; }
       #purchaseList .buyActions{
         width:100%;
         display:grid !important;
-        grid-template-columns: 100px 48px 52px 60px 72px;
-        gap:8px;
-        align-items:center;
+        grid-template-columns:100px 48px 52px 60px 72px;
+        gap:6px; align-items:center;
       }
-
       #purchaseList .buyActions .quickRow,
-      #purchaseList .buyActions .qtyInputRow{
-        display:contents !important;
-      }
-
+      #purchaseList .buyActions .qtyInputRow{ display:contents !important; }
       #purchaseList .buyActions .btn{
-        height:32px !important;
-        padding:0 8px !important;
-        font-size:12px !important;
-        border-radius:10px !important;
-        display:flex !important;
-        align-items:center !important;
-        justify-content:center !important;
+        height:34px !important; padding:0 8px !important; font-size:12px !important;
+        border-radius:10px !important; display:flex !important;
+        align-items:center !important; justify-content:center !important;
         white-space:nowrap !important;
-        line-height:32px !important;
       }
-
-      #purchaseList .buyActions button[data-pact="applySuggested"]{
-        height:30px !important;
-        font-size:12px !important;
-      }
-
       #purchaseList .buyActions input[data-pfield="n"]{
-        width:52px !important;
-        height:32px !important;
-        padding:0 !important;
-        text-align:center !important;
-        font-weight:900 !important;
+        width:52px !important; height:34px !important; padding:0 !important;
+        text-align:center !important; font-weight:900 !important;
         border-radius:10px !important;
-        line-height:32px !important;
       }
-
-      #purchaseList .buyActions button[data-pact="applyN"]{
-        width:60px !important;
-      }
-
-      #purchaseList .buyActions button.danger{
-        width:72px !important;
-        padding:0 6px !important;
-      }
-
       #purchaseList .buyActions br,
       #purchaseList .buyActions small,
       #purchaseList .buyActions .hint,
       #purchaseList .buyActions .mini,
-      #purchaseList .buyActions .muted{
-        display:none !important;
-      }
-
+      #purchaseList .buyActions .muted{ display:none !important; }
       #purchaseList .buyName{ max-width:100%; }
-    }
-
-    .catIcon{
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      width:22px; height:22px;
-      border-radius:8px;
-      background: rgba(255,255,255,.06);
-      border:1px solid rgba(255,255,255,.10);
-      font-size:13px;
-      margin-right:6px;
-    }
-    .nameRow{
-      display:flex;
-      align-items:center;
-      gap:6px;
     }
   </style>
 </head>
@@ -460,15 +530,16 @@
     position:fixed; inset:0; z-index:9999;
     display:flex; align-items:center; justify-content:center;
     background:#0b0d12; color:#e8eef7;
-    font-weight:900; letter-spacing:.04em;
-  ">
-    在庫＆買い物メモ
-  </div>
+    font-weight:900; letter-spacing:.06em; font-size:15px;
+  ">在庫＆買い物メモ</div>
 
   <header>
     <div class="topbar">
       <div class="title">在庫＆買い物メモ</div>
-      <div class="pill" id="clock">--:--</div>
+      <div class="topbar-right">
+        <div class="pill" id="clock">--:--</div>
+        <button class="slim-toggle" id="btnCompact">スリム</button>
+      </div>
     </div>
 
     <div class="noticebar" id="noticebar">
@@ -480,41 +551,41 @@
     </div>
 
     <div class="tabs">
-      <button class="tabbtn active" id="tabInv">在庫</button>
-      <button class="tabbtn" id="tabBuy">買い物リスト <span class="badge" id="buyBadge" style="display:none;">0</span></button>
-      <button class="tabbtn" id="btnCompact">スリム</button>
+      <button class="tabbtn active" id="tabInv">📦 在庫</button>
+      <button class="tabbtn" id="tabBuy">🛒 買い物リスト <span class="badge" id="buyBadge" style="display:none;">0</span></button>
     </div>
   </header>
 
+  <!-- ===== 在庫タブ ===== -->
   <main class="grid" id="viewInv">
     <section class="card">
       <h2>ダッシュボード</h2>
-      <div class="sub">買い物対象 / 期限 / 総品目</div>
       <div class="kpi">
         <div class="box">
           <div class="num" id="kpiTotal">0</div>
           <div class="label">品目数</div>
         </div>
-        <div class="box">
+        <div class="box danger">
           <div class="num" id="kpiNeedBuy">0</div>
-          <div class="label">買い物対象（ライン以下）</div>
+          <div class="label">買い物対象</div>
         </div>
-        <div class="box">
+        <div class="box warn">
           <div class="num" id="kpiExpire">0</div>
-          <div class="label">期限が近い（7日以内）</div>
+          <div class="label">期限が近い（7日）</div>
         </div>
       </div>
 
       <div class="toolbar">
-        <div style="flex:1 1 220px;">
-          <input id="q" placeholder="検索（例：牛乳、冷凍、トイレット）" />
+        <div class="search-wrap">
+          <input id="q" placeholder="検索（牛乳、冷凍、トイレット…）" autocomplete="off" />
+          <button class="search-clear" id="searchClear" title="クリア">✕</button>
         </div>
-        <div style="flex:0 1 180px;">
+        <div style="flex:0 1 170px;">
           <select id="filterCategory">
             <option value="">カテゴリ：すべて</option>
           </select>
         </div>
-        <div style="flex:0 1 170px;">
+        <div style="flex:0 1 160px;">
           <select id="filterMode">
             <option value="all">表示：すべて</option>
             <option value="needbuy">買い物対象のみ</option>
@@ -527,75 +598,83 @@
     </section>
 
     <section class="split">
+      <!-- 品目追加カード（折りたたみ） -->
       <section class="card">
-        <h2>品目追加 / 編集</h2>
-        <div class="sub">在庫数が「ライン以下」になったら買い物リストへ自動反映</div>
+        <h2 style="padding-bottom:0;">品目追加 / 編集</h2>
+        <div class="sub">在庫数がライン以下になったら買い物リストへ自動反映</div>
 
-        <form class="form" id="formItem">
-          <input class="full" id="id" type="hidden" />
+        <div class="form-toggle open" id="formToggle">
+          <span style="font-size:13px; font-weight:900; color:var(--text);">▼ フォームを開く</span>
+          <span class="arrow">▼</span>
+        </div>
+        <div class="form-body open" id="formBody">
+          <form class="form" id="formItem">
+            <input id="id" type="hidden" />
 
-          <div>
-            <label class="mini">品名</label>
-            <input id="name" required placeholder="例：牛乳、卵、冷凍唐揚げ" />
-          </div>
-
-          <div>
-            <label class="mini">カテゴリ</label>
-            <input id="category" placeholder="例：冷蔵庫 / 冷凍庫 / 常温 / 日用品" />
-          </div>
-
-          <div>
-            <label class="mini">バーコード（任意）</label>
-            <div class="row" style="gap:8px;">
-              <input id="barcode" placeholder="JAN/EANコード" inputmode="numeric" style="flex:1;">
-              <button class="btn small secondary" type="button" id="btnScan">スキャン</button>
+            <div>
+              <label class="mini">品名 *</label>
+              <input id="name" required placeholder="例：牛乳、卵、冷凍唐揚げ" />
             </div>
-          </div>
 
-          <div>
-            <label class="mini">単位（任意）</label>
-            <input id="unit" placeholder="例：本、個、袋、ロール、kg" />
-          </div>
+            <div>
+              <label class="mini">カテゴリ</label>
+              <input id="category" placeholder="例：冷蔵庫 / 冷凍庫 / 常温 / 日用品" />
+            </div>
 
-          <div>
-            <label class="mini">期限（任意）</label>
-            <input id="expiry" type="date" />
-          </div>
+            <div>
+              <label class="mini">バーコード（任意）</label>
+              <div class="row" style="gap:6px;">
+                <input id="barcode" placeholder="JAN/EANコード" inputmode="numeric" style="flex:1;">
+                <button class="btn small secondary" type="button" id="btnScan">スキャン</button>
+              </div>
+            </div>
 
-          <div>
-            <label class="mini">在庫数</label>
-            <input id="qty" type="number" step="1" min="0" value="0" required />
-          </div>
+            <div>
+              <label class="mini">単位（任意）</label>
+              <input id="unit" placeholder="例：本、個、袋、ロール" />
+            </div>
 
-          <div>
-            <label class="mini">ライン（この数以下で買い物対象）</label>
-            <input id="reorder" type="number" step="1" min="0" value="0" required />
-          </div>
+            <div>
+              <label class="mini">期限（任意）</label>
+              <input id="expiry" type="date" />
+            </div>
 
-          <div>
-            <label class="mini">買い物目安（買い物対象時に推奨）</label>
-            <input id="buyQty" type="number" step="1" min="1" value="1" required />
-          </div>
+            <div>
+              <label class="mini">在庫数</label>
+              <input id="qty" type="number" step="1" min="0" value="0" required />
+            </div>
 
-          <div class="full">
-            <label class="mini">メモ（任意）</label>
-            <input id="note" placeholder="例：1L、メーカー指定、ダブル" />
-          </div>
+            <div>
+              <label class="mini">ライン（この数以下で買い物対象）</label>
+              <input id="reorder" type="number" step="1" min="0" value="0" required />
+            </div>
 
-          <div class="full row">
-            <button class="btn ok" type="submit" id="btnSave">保存</button>
-            <button class="btn secondary" type="button" id="btnClear">入力クリア</button>
-          </div>
-        </form>
+            <div>
+              <label class="mini">買い物目安</label>
+              <input id="buyQty" type="number" step="1" min="1" value="1" required />
+            </div>
 
-        <div class="footer-actions">
-          <button class="btn secondary" id="btnDemo">サンプル投入</button>
+            <div class="full">
+              <label class="mini">メモ（任意）</label>
+              <input id="note" placeholder="例：1L、メーカー指定、ダブル" />
+            </div>
+
+            <div class="full row">
+              <button class="btn ok" type="submit" id="btnSave">保存</button>
+              <button class="btn secondary" type="button" id="btnClear">クリア</button>
+            </div>
+          </form>
+
+          <div class="footer-actions">
+            <button class="btn secondary" id="btnDemo">サンプル投入</button>
+          </div>
         </div>
       </section>
 
+      <!-- 買い物リスト（右カラム） -->
       <section class="card">
         <h2>買い物リスト</h2>
-        <div class="sub">自動：ライン以下で追加／手動：ついで買いメモ</div>
+        <div class="sub">自動：ライン以下で追加 ／ 手動：ついで買いメモ</div>
 
         <div class="toolbar">
           <button class="btn" id="btnCopy">未購入をコピー</button>
@@ -604,16 +683,17 @@
 
         <div class="list" id="buyList"></div>
 
-        <div class="toolbar">
-          <div style="flex:1 1 220px;">
-            <input id="buyAddText" placeholder="手動追加（例：ゴミ袋 45L×1）" />
-            <div class="hint">※ 手動項目は在庫と連動しません（メモ用途）。</div>
+        <div class="toolbar" style="flex-direction:column; align-items:stretch;">
+          <div style="display:flex; gap:8px;">
+            <input id="buyAddText" placeholder="手動追加（例：ゴミ袋 45L×1）" style="flex:1;" />
+            <button class="btn small" id="btnBuyAdd">追加</button>
           </div>
-          <button class="btn small" id="btnBuyAdd">追加</button>
+          <div class="hint">※ 手動項目は在庫と連動しません（メモ用途）。</div>
         </div>
       </section>
     </section>
 
+    <!-- 一覧 -->
     <section class="card">
       <h2>一覧</h2>
       <div class="sub">在庫・ライン・期限が一気に見えます</div>
@@ -621,10 +701,11 @@
     </section>
   </main>
 
+  <!-- ===== 買い物リストタブ ===== -->
   <main class="grid" id="viewBuy" style="display:none;">
     <section class="card">
       <h2>買い物リスト</h2>
-      <div class="sub">自動項目は「目安 / 反映」で在庫に追加 → ライン超えで自動項目は消えます</div>
+      <div class="sub">自動項目は「目安 / 反映」で在庫に追加 → ライン超えで自動消去</div>
 
       <div class="purchaseModeTop">
         <div class="row">
@@ -642,33 +723,34 @@
 
       <div class="toolbar">
         <div class="hint">
-          自動（在庫連動）：<b>「目安」</b>または<b>「反映」</b>で在庫に加算 → ライン超えたら自動でリストから消えます。<br>
+          自動（在庫連動）：<b>「目安」</b>または<b>「反映」</b>で在庫に加算 → ライン超えたらリストから消えます。<br>
           手動（メモ）：チェックのみ。
         </div>
       </div>
     </section>
   </main>
 
+  <!-- ===== 共有ダイアログ ===== -->
   <div class="dialog" id="dialog">
     <div class="modal">
       <header>
         <div class="row" style="justify-content:space-between;">
-          <div style="font-weight:1100;">共有 / バックアップ</div>
+          <div style="font-weight:900;">共有 / バックアップ</div>
           <button class="btn secondary small" id="btnCloseDialog">閉じる</button>
         </div>
-        <div class="muted" style="font-size:12px; margin-top:6px;">
+        <div class="muted" style="font-size:11px; margin-top:5px;">
           共有コードをコピー → 別端末で貼り付け → 復元（サーバー不要）
         </div>
       </header>
       <div class="body">
-        <div class="row" style="justify-content:flex-end;">
+        <div class="row" style="justify-content:flex-end; flex-wrap:wrap;">
           <button class="btn secondary" id="btnMakeCode">共有コード作成</button>
           <button class="btn ok" id="btnRestoreCode">コードで復元</button>
           <button class="btn secondary" id="btnDownload">JSON保存</button>
           <button class="btn secondary" id="btnUpload">JSON読込</button>
           <input id="fileIn" type="file" accept="application/json" style="display:none;">
         </div>
-        <textarea id="shareArea" placeholder="ここに共有コード（またはJSON）"></textarea>
+        <textarea id="shareArea" placeholder="ここに共有コード（またはJSON）" style="margin-top:10px;"></textarea>
         <div class="hint">
           ・共有コードは長い文字列になります。LINE/メモ/メールなどで送ってOK。<br>
           ・復元すると、今の端末のデータは上書きされます。
@@ -680,15 +762,14 @@
   <script>
     window.addEventListener("load", () => {
       const boot = document.getElementById("boot");
-      if (boot) {
+      if(boot){
         boot.style.transition = "opacity .25s ease";
         boot.style.opacity = "0";
         setTimeout(()=>boot.remove(), 260);
       }
     });
 
-    // Service Worker（PWA）
-    if ("serviceWorker" in navigator) {
+    if("serviceWorker" in navigator){
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(()=>{});
       });
@@ -702,31 +783,28 @@
 
       function applyCompact(on){
         document.body.classList.toggle("compact", on);
-        document.body.classList.add("autoCompact");
         localStorage.setItem(LS_UI_COMPACT, on ? "1":"0");
         const b = document.getElementById("btnCompact");
-        if (b) b.textContent = on ? "詳細" : "スリム";
+        if(b){
+          b.textContent = on ? "詳細" : "スリム";
+          b.classList.toggle("active", on);
+        }
       }
 
       window.addEventListener("load", () => {
         const on = localStorage.getItem(LS_UI_COMPACT) === "1";
         applyCompact(on);
         const b = document.getElementById("btnCompact");
-        if (b) b.addEventListener("click", () => {
+        if(b) b.addEventListener("click", () => {
           applyCompact(!document.body.classList.contains("compact"));
         });
       });
 
-      /** @type {{id:string,name:string,category:string,barcode:string,unit:string,expiry:string,qty:number,reorder:number,buyQty:number,note:string,updatedAt:number}[]} */
-           let items = [];
-      /**
-       * @type {{id:string,type:"auto"|"manual",itemId?:string,text?:string,done:boolean,createdAt:number}[]}
-       */
+      let items = [];
       let buy = [];
 
       const el = (id) => document.getElementById(id);
 
-      // views
       const viewInv = el("viewInv");
       const viewBuy = el("viewBuy");
       const tabInv = el("tabInv");
@@ -750,7 +828,6 @@
       const pmShowAll = el("pmShowAll");
       let pmShowAllDone = false;
 
-      // notice
       const noticebar = el("noticebar");
       const noticeCount = el("noticeCount");
       const noticeDismiss = el("noticeDismiss");
@@ -774,11 +851,43 @@
         note: el("note"),
       };
 
+      // ===== 折りたたみフォーム =====
+      const formToggle = el("formToggle");
+      const formBody = el("formBody");
+      let formOpen = true;
+
+      formToggle.addEventListener("click", () => {
+        formOpen = !formOpen;
+        formToggle.classList.toggle("open", formOpen);
+        formBody.classList.toggle("open", formOpen);
+        formToggle.querySelector("span:first-child").textContent =
+          formOpen ? "▼ フォームを閉じる" : "▼ フォームを開く";
+      });
+
+      // ===== 検索クリアボタン =====
+      const searchClear = el("searchClear");
+      qEl.addEventListener("input", () => {
+        searchClear.classList.toggle("show", qEl.value.length > 0);
+        render();
+      });
+      searchClear.addEventListener("click", () => {
+        qEl.value = "";
+        searchClear.classList.remove("show");
+        render();
+        qEl.focus();
+      });
+
+      // 手動追加：Enterキー対応
+      el("buyAddText").addEventListener("keydown", (e) => {
+        if(e.key === "Enter"){ e.preventDefault(); el("btnBuyAdd").click(); }
+      });
+
       // Clock
       const clock = el("clock");
       setInterval(() => {
         const d = new Date();
-        if (clock) clock.textContent = String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+        if(clock) clock.textContent =
+          String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
       }, 500);
 
       const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
@@ -794,179 +903,131 @@
         return "📦";
       }
 
-      // ===== Auto Category (④) =====
-      const CATEGORY_CANON = [
-        "冷蔵庫",
-        "冷凍庫",
-        "常温",
-        "日用品",
-        "飲料",
-        "調味料",
-        "その他"
-      ];
+      const CATEGORY_CANON = ["冷蔵庫","冷凍庫","常温","日用品","飲料","調味料","その他"];
 
       function normalizeCategory(cat){
         const c = String(cat||"").trim();
         if(!c) return "";
-        if (/冷蔵|冷ぞう|れいぞう/i.test(c)) return "冷蔵庫";
-        if (/冷凍|冷とう|れいとう/i.test(c)) return "冷凍庫";
-        if (/常温|室温/i.test(c)) return "常温";
-        if (/日用|生活|消耗|衛生|紙/i.test(c)) return "日用品";
-        if (/飲料|ドリンク|水|お茶|茶|コーヒー/i.test(c)) return "飲料";
-        if (/調味|調料|しょうゆ|醤油|みそ|味噌|塩|砂糖|酢|だし/i.test(c)) return "調味料";
+        if(/冷蔵|冷ぞう|れいぞう/i.test(c)) return "冷蔵庫";
+        if(/冷凍|冷とう|れいとう/i.test(c)) return "冷凍庫";
+        if(/常温|室温/i.test(c)) return "常温";
+        if(/日用|生活|消耗|衛生|紙/i.test(c)) return "日用品";
+        if(/飲料|ドリンク|水|お茶|茶|コーヒー/i.test(c)) return "飲料";
+        if(/調味|調料|しょうゆ|醤油|みそ|味噌|塩|砂糖|酢|だし/i.test(c)) return "調味料";
         return c;
       }
 
       function guessCategoryFromText(name, note){
         const t = (String(name||"") + " " + String(note||"")).toLowerCase();
-
-        if (/(牛乳|ヨーグルト|チーズ|卵|たまご|納豆|豆腐|ハム|ベーコン|ソーセージ|生クリーム|バター|キムチ)/i.test(t)) return "冷蔵庫";
-        if (/(冷凍|アイス|うどん|唐揚げ|からあげ|餃子|ぎょうざ|チャーハン|フライドポテト)/i.test(t)) return "冷凍庫";
-        if (/(水|お茶|茶|コーヒー|紅茶|ジュース|炭酸|コーラ|スポーツドリンク|牛乳)/i.test(t)) return "飲料";
-        if (/(トイレット|ティッシュ|キッチン|洗剤|柔軟剤|漂白剤|ゴミ袋|ラップ|アルミホイル|歯磨き|シャンプー|ボディソープ)/i.test(t)) return "日用品";
-        if (/(しょうゆ|醤油|みそ|味噌|塩|砂糖|酢|だし|めんつゆ|ケチャップ|マヨ|ソース|ドレッシング)/i.test(t)) return "調味料";
-        if (/(米|パスタ|うどん(?!.*冷凍)|そうめん|小麦粉|パン粉|缶詰|レトルト)/i.test(t)) return "常温";
-
+        if(/(牛乳|ヨーグルト|チーズ|卵|たまご|納豆|豆腐|ハム|ベーコン|ソーセージ|生クリーム|バター|キムチ)/i.test(t)) return "冷蔵庫";
+        if(/(冷凍|アイス|うどん|唐揚げ|からあげ|餃子|ぎょうざ|チャーハン|フライドポテト)/i.test(t)) return "冷凍庫";
+        if(/(水|お茶|茶|コーヒー|紅茶|ジュース|炭酸|コーラ|スポーツドリンク)/i.test(t)) return "飲料";
+        if(/(トイレット|ティッシュ|キッチン|洗剤|柔軟剤|漂白剤|ゴミ袋|ラップ|アルミホイル|歯磨き|シャンプー|ボディソープ)/i.test(t)) return "日用品";
+        if(/(しょうゆ|醤油|みそ|味噌|塩|砂糖|酢|だし|めんつゆ|ケチャップ|マヨ|ソース|ドレッシング)/i.test(t)) return "調味料";
+        if(/(米|パスタ|うどん(?!.*冷凍)|そうめん|小麦粉|パン粉|缶詰|レトルト)/i.test(t)) return "常温";
         return "その他";
       }
 
       function autoFillCategoryIfEmpty(){
-        if (!f.category.value.trim()){
-          const guessed = guessCategoryFromText(f.name.value, f.note.value);
-          f.category.value = guessed;
+        if(!f.category.value.trim()){
+          f.category.value = guessCategoryFromText(f.name.value, f.note.value);
         }else{
           f.category.value = normalizeCategory(f.category.value);
         }
       }
 
-      // ===== Product Dictionary (products.json + local override) =====
+      // ===== Product Dictionary =====
       const PRODUCTS_URL = "./products.json";
       const LS_PRODUCTS_LOCAL = "inventory_products_local_v1";
-
-      let productsBase = {};   // GitHubの products.json
-      let productsLocal = {};  // この端末で自動で育つ辞書
+      let productsBase = {};
+      let productsLocal = {};
 
       async function loadProductsBase(){
         try{
-          const res = await fetch(PRODUCTS_URL, { cache: "no-store" });
-          if(!res.ok) throw new Error("products.json fetch failed");
+          const res = await fetch(PRODUCTS_URL,{cache:"no-store"});
+          if(!res.ok) throw new Error();
           productsBase = await res.json();
-        }catch(e){
-          productsBase = {};
-        }
+        }catch{ productsBase = {}; }
       }
-
       function loadProductsLocal(){
-        try{ productsLocal = JSON.parse(localStorage.getItem(LS_PRODUCTS_LOCAL) || "{}"); }
+        try{ productsLocal = JSON.parse(localStorage.getItem(LS_PRODUCTS_LOCAL)||"{}"); }
         catch{ productsLocal = {}; }
       }
-
       function saveProductsLocal(){
         localStorage.setItem(LS_PRODUCTS_LOCAL, JSON.stringify(productsLocal));
       }
-
       function lookupProduct(jan){
-        const key = String(jan || "").trim();
+        const key = String(jan||"").trim();
         if(!key) return null;
         return productsLocal[key] || productsBase[key] || null;
       }
-
       function applyProductToForm(jan){
         const p = lookupProduct(jan);
         if(!p) return false;
-
         if(p.name && !f.name.value) f.name.value = p.name;
         if(p.category && !f.category.value) f.category.value = p.category;
         if(p.unit && !f.unit.value) f.unit.value = p.unit;
         if(p.note && !f.note.value) f.note.value = p.note;
-
         return true;
       }
 
-      // ===== Barcode Scan (Overlay camera) =====
+      // ===== Barcode Scan =====
       const btnScan = el("btnScan");
-      if (btnScan) {
+      if(btnScan){
         btnScan.addEventListener("click", async () => {
-          if (!("BarcodeDetector" in window)) {
+          if(!("BarcodeDetector" in window)){
             alert("この端末/ブラウザはバーコードスキャン非対応です（AndroidのChrome推奨）");
             return;
           }
-
           const overlay = document.createElement("div");
           overlay.style.cssText = `
-            position:fixed; inset:0; z-index:99999;
-            background:rgba(0,0,0,.72);
-            display:flex; align-items:center; justify-content:center;
-            padding:14px;
+            position:fixed;inset:0;z-index:99999;
+            background:rgba(0,0,0,.75);
+            display:flex;align-items:center;justify-content:center;padding:14px;
           `;
           overlay.innerHTML = `
-            <div style="
-              width:min(520px,100%);
-              background:rgba(18,22,34,.96);
-              border:1px solid rgba(255,255,255,.12);
-              border-radius:18px;
-              overflow:hidden;
-            ">
-              <div style="padding:12px; display:flex; justify-content:space-between; align-items:center;">
+            <div style="width:min(520px,100%);background:rgba(18,22,34,.97);border:1px solid rgba(255,255,255,.12);border-radius:18px;overflow:hidden;">
+              <div style="padding:12px;display:flex;justify-content:space-between;align-items:center;">
                 <div style="font-weight:900;">バーコードを映してください</div>
                 <button id="scanClose" class="btn small secondary" type="button">閉じる</button>
               </div>
               <div style="padding:12px;">
-                <video id="scanVideo" style="width:100%; border-radius:14px; background:#000;" playsinline></video>
-                <div style="margin-top:8px; color:#9aa4b2; font-size:12px;">
+                <video id="scanVideo" style="width:100%;border-radius:14px;background:#000;" playsinline></video>
+                <div style="margin-top:8px;color:#9aa4b2;font-size:12px;">
                   ※ピントが合う距離で、バーコード全体が入るように
                 </div>
               </div>
             </div>
           `;
           document.body.appendChild(overlay);
-
           const closeBtn = overlay.querySelector("#scanClose");
           const video = overlay.querySelector("#scanVideo");
-
-          let stream;
-          let timer;
-
+          let stream, timer;
           const cleanup = () => {
-            if (timer) clearInterval(timer);
-            if (stream) stream.getTracks().forEach(t => t.stop());
+            if(timer) clearInterval(timer);
+            if(stream) stream.getTracks().forEach(t=>t.stop());
             overlay.remove();
           };
-
           closeBtn.addEventListener("click", cleanup);
-
-          try {
-            stream = await navigator.mediaDevices.getUserMedia({
-              video: { facingMode: "environment" }
-            });
-
+          try{
+            stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
             video.srcObject = stream;
-            video.muted = true;
-            video.autoplay = true;
-            video.playsInline = true;
+            video.muted = true; video.autoplay = true; video.playsInline = true;
             await video.play();
-
-            const detector = new BarcodeDetector({
-              formats: ["ean_13","ean_8","upc_a","upc_e","code_128","code_39","qr_code"]
-            });
-
+            const detector = new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128","code_39","qr_code"]});
             timer = setInterval(async () => {
-              try {
+              try{
                 const codes = await detector.detect(video);
-                if (codes && codes.length) {
+                if(codes && codes.length){
                   f.barcode.value = codes[0].rawValue;
-
-                  // 辞書反映 → カテゴリ推測
                   applyProductToForm(f.barcode.value);
                   autoFillCategoryIfEmpty();
-
                   cleanup();
-                  try { navigator.vibrate?.(30); } catch {}
+                  try{ navigator.vibrate?.(30); }catch{}
                 }
-              } catch {}
+              }catch{}
             }, 250);
-
-          } catch (e) {
+          }catch(e){
             cleanup();
             alert("カメラ起動に失敗しました。権限を許可しているか確認してください。");
           }
@@ -974,82 +1035,76 @@
       }
 
       function load(){
-        try{ items = JSON.parse(localStorage.getItem(LS_ITEMS) || "[]"); }catch{ items = []; }
-        try{ buy = JSON.parse(localStorage.getItem(LS_BUY) || "[]"); }catch{ buy = []; }
+        try{ items = JSON.parse(localStorage.getItem(LS_ITEMS)||"[]"); }catch{ items=[]; }
+        try{ buy = JSON.parse(localStorage.getItem(LS_BUY)||"[]"); }catch{ buy=[]; }
         loadProductsLocal();
         normalize();
         syncAutoBuy();
       }
-
       function save(){
         localStorage.setItem(LS_ITEMS, JSON.stringify(items));
         localStorage.setItem(LS_BUY, JSON.stringify(buy));
       }
-
       function normalize(){
-        items = (items || []).map(it => ({
-  id: it.id || uid(),
-  name: (it.name ?? "").toString(),
-  category: (it.category ?? "").toString(),
-  barcode: (it.barcode ?? "").toString(),   // ← 追加
-  unit: (it.unit ?? "").toString(),
-  expiry: (it.expiry ?? "").toString(),
-  qty: Number.isFinite(+it.qty) ? +it.qty : 0,
-  reorder: Number.isFinite(+it.reorder) ? +it.reorder : 0,
-  buyQty: Number.isFinite(+it.buyQty) ? +it.buyQty : 1,
-  note: (it.note ?? "").toString(),
-  updatedAt: Number.isFinite(+it.updatedAt) ? +it.updatedAt : Date.now(),
-}));
-
-        buy = (buy || []).map(b => ({
-          id: b.id || uid(),
-          type: (b.type === "manual") ? "manual" : "auto",
+        items = (items||[]).map(it=>({
+          id: it.id||uid(),
+          name: (it.name??"").toString(),
+          category: (it.category??"").toString(),
+          barcode: (it.barcode??"").toString(),
+          unit: (it.unit??"").toString(),
+          expiry: (it.expiry??"").toString(),
+          qty: Number.isFinite(+it.qty)?+it.qty:0,
+          reorder: Number.isFinite(+it.reorder)?+it.reorder:0,
+          buyQty: Number.isFinite(+it.buyQty)?+it.buyQty:1,
+          note: (it.note??"").toString(),
+          updatedAt: Number.isFinite(+it.updatedAt)?+it.updatedAt:Date.now(),
+        }));
+        buy = (buy||[]).map(b=>({
+          id: b.id||uid(),
+          type: (b.type==="manual")?"manual":"auto",
           itemId: b.itemId,
           text: b.text,
           done: !!b.done,
-          createdAt: Number.isFinite(+b.createdAt) ? +b.createdAt : Date.now(),
+          createdAt: Number.isFinite(+b.createdAt)?+b.createdAt:Date.now(),
         }));
       }
 
       function daysUntil(dateStr){
         if(!dateStr) return null;
-        const d = new Date(dateStr + "T00:00:00");
+        const d = new Date(dateStr+"T00:00:00");
         if(isNaN(d.getTime())) return null;
         const now = new Date();
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        return Math.ceil((d - today) / (1000*60*60*24));
+        const today = new Date(now.getFullYear(),now.getMonth(),now.getDate());
+        return Math.ceil((d-today)/(1000*60*60*24));
       }
-      function needBuy(it){ return it.qty <= it.reorder; }
+      function needBuy(it){ return it.qty<=it.reorder; }
       function isExpireSoon(it){
         const du = daysUntil(it.expiry);
-        return du !== null && du <= 7;
+        return du!==null && du<=7;
       }
 
       function syncAutoBuy(){
-        const existing = new Map(buy.filter(b=>b.type==="auto").map(b => [b.itemId, b]));
-        buy = buy.filter(b => b.type==="manual" || items.some(it => it.id === b.itemId));
-
+        const existing = new Map(buy.filter(b=>b.type==="auto").map(b=>[b.itemId,b]));
+        buy = buy.filter(b=>b.type==="manual"||items.some(it=>it.id===b.itemId));
         for(const it of items){
           const want = needBuy(it);
           const ex = existing.get(it.id);
           if(want){
-            if(!ex){
-              buy.unshift({id: uid(), type:"auto", itemId: it.id, done:false, createdAt: Date.now()});
-            } else {
-              if(ex.done) ex.done = false;
-            }
+            if(!ex) buy.unshift({id:uid(),type:"auto",itemId:it.id,done:false,createdAt:Date.now()});
+            else if(ex.done) ex.done = false;
           }else{
-            buy = buy.filter(b => !(b.type==="auto" && b.itemId === it.id));
+            buy = buy.filter(b=>!(b.type==="auto"&&b.itemId===it.id));
           }
         }
         save();
       }
 
       function rebuildCategoryOptions(){
-        const cats = Array.from(new Set(items.map(i => (i.category||"").trim()).filter(Boolean)))
+        const cats = Array.from(new Set(items.map(i=>(i.category||"").trim()).filter(Boolean)))
           .sort((a,b)=>a.localeCompare(b,"ja"));
         const cur = filterCategoryEl.value;
-        filterCategoryEl.innerHTML = `<option value="">カテゴリ：すべて</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+        filterCategoryEl.innerHTML = `<option value="">カテゴリ：すべて</option>`+
+          cats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
         if(cats.includes(cur)) filterCategoryEl.value = cur;
       }
 
@@ -1062,27 +1117,27 @@
       function itemBadges(it){
         const du = daysUntil(it.expiry);
         const badges = [];
-        badges.push(needBuy(it) ? `<span class="tag danger">買い物対象</span>` : `<span class="tag ok">OK</span>`);
-        badges.push(`<span class="tag">ライン ≤ ${it.reorder}${escapeHtml(it.unit||"")}</span>`);
+        badges.push(needBuy(it)?`<span class="tag danger">買い物対象</span>`:`<span class="tag ok">OK</span>`);
+        badges.push(`<span class="tag">ライン≤${it.reorder}${escapeHtml(it.unit||"")}</span>`);
         badges.push(`<span class="tag">目安 ${it.buyQty}${escapeHtml(it.unit||"")}</span>`);
-        if(du !== null){
-          if(du < 0) badges.push(`<span class="tag danger">期限切れ</span>`);
-          else if(du <= 7) badges.push(`<span class="tag warn">期限 ${du}日</span>`);
+        if(du!==null){
+          if(du<0) badges.push(`<span class="tag danger">期限切れ</span>`);
+          else if(du<=7) badges.push(`<span class="tag warn">期限 ${du}日</span>`);
           else badges.push(`<span class="tag">期限 ${du}日</span>`);
         }
         return badges.join("");
       }
 
       function itemRow(it){
-        const unit = it.unit ? it.unit : "";
+        const unit = it.unit?it.unit:"";
         const meta = [
-          it.category ? `カテゴリ：${escapeHtml(it.category)}` : null,
-          it.barcode ? `JAN：${escapeHtml(it.barcode)}` : null,  // ★任意表示（見たくなければ消してOK）
-          it.note ? `メモ：${escapeHtml(it.note)}` : null,
+          it.category?`カテゴリ：${escapeHtml(it.category)}`:null,
+          it.barcode?`JAN：${escapeHtml(it.barcode)}`:null,
+          it.note?`メモ：${escapeHtml(it.note)}`:null,
         ].filter(Boolean).map(s=>`<span class="tag">${s}</span>`).join("");
 
         return `
-          <div class="item" data-itemid="${escapeHtml(it.id)}">
+          <div class="item" data-itemid="${escapeHtml(it.id)}" data-cat="${escapeHtml(it.category||"")}">
             <div>
               <div class="nameRow">
                 <span class="catIcon" title="${escapeHtml(it.category||"")}">${escapeHtml(catEmoji(it.category))}</span>
@@ -1094,9 +1149,11 @@
               </div>
             </div>
             <div class="right">
-              <div class="qty">${it.qty}${escapeHtml(unit)}</div>
-              <button class="btn small secondary" data-act="dec">-1</button>
-              <button class="btn small secondary" data-act="inc">+1</button>
+              <div class="qty-group">
+                <button class="btn-qty dec" data-act="dec" title="-1">－</button>
+                <div class="qty">${it.qty}${escapeHtml(unit)}</div>
+                <button class="btn-qty inc" data-act="inc" title="+1">＋</button>
+              </div>
               <button class="btn small secondary" data-act="edit">編集</button>
               <button class="btn small danger" data-act="del">削除</button>
             </div>
@@ -1105,26 +1162,24 @@
       }
 
       function buyRow(b){
-        const isAuto = b.type === "auto";
-        const it = isAuto ? items.find(x => x.id === b.itemId) : null;
-
-        const text = isAuto && it
-          ? `[自動] ${it.name}（目安:${it.buyQty}${it.unit||""} / 現在:${it.qty}${it.unit||""} / ライン≤${it.reorder}${it.unit||""}${it.category?` / ${it.category}`:""}）`
-          : isAuto ? "[自動] （削除された品目）" : (b.text || "");
-
+        const isAuto = b.type==="auto";
+        const it = isAuto?items.find(x=>x.id===b.itemId):null;
+        const text = isAuto&&it
+          ?`[自動] ${it.name}（目安:${it.buyQty}${it.unit||""} / 現在:${it.qty}${it.unit||""} / ライン≤${it.reorder}${it.unit||""}${it.category?` / ${it.category}`:""}）`
+          :isAuto?"[自動] （削除された品目）":(b.text||"");
         return `
-          <div class="item" data-buyid="${escapeHtml(b.id)}">
+          <div class="item" data-buyid="${escapeHtml(b.id)}" data-cat="${escapeHtml(it?.category||"")}">
             <div>
-              <div class="name" style="${b.done ? "text-decoration:line-through; opacity:.7" : ""}">
+              <div class="name" style="${b.done?"text-decoration:line-through;opacity:.6":""}">
                 ${escapeHtml(text)}
               </div>
               <div class="meta">
-                <span class="tag">${isAuto ? "自動" : "手動"}</span>
-                ${b.done ? `<span class="tag ok">完了</span>` : `<span class="tag warn">未購入</span>`}
+                <span class="tag">${isAuto?"自動":"手動"}</span>
+                ${b.done?`<span class="tag ok">完了</span>`:`<span class="tag warn">未購入</span>`}
               </div>
             </div>
             <div class="right">
-              <button class="btn small ${b.done ? "secondary" : "ok"}" data-bact="toggle">${b.done ? "戻す" : "完了"}</button>
+              <button class="btn small ${b.done?"secondary":"ok"}" data-bact="toggle">${b.done?"戻す":"完了"}</button>
               <button class="btn small danger" data-bact="del">削除</button>
             </div>
           </div>
@@ -1132,47 +1187,38 @@
       }
 
       function buyCard(b){
-        const isAuto = b.type === "auto";
-        const it = isAuto ? items.find(x => x.id === b.itemId) : null;
-
-        const nameText = isAuto ? (it?.name || "（削除された品目）") : (b.text || "");
-        const unit = it?.unit || "";
-        const qtyText = (isAuto && it) ? `×${it.buyQty}${unit}` : "";
-
-        const cat = it?.category || "";
-        const du = it?.expiry ? daysUntil(it.expiry) : null;
-
+        const isAuto = b.type==="auto";
+        const it = isAuto?items.find(x=>x.id===b.itemId):null;
+        const nameText = isAuto?(it?.name||"（削除された品目）"):(b.text||"");
+        const unit = it?.unit||"";
+        const qtyText = (isAuto&&it)?`×${it.buyQty}${unit}`:"";
+        const cat = it?.category||"";
+        const du = it?.expiry?daysUntil(it.expiry):null;
         const info = [];
-        if(isAuto && it){
+        if(isAuto&&it){
           info.push(`現在:${it.qty}${unit}`);
           info.push(`ライン≤${it.reorder}${unit}`);
           info.push(`目安:${it.buyQty}${unit}`);
           if(cat) info.push(`カテゴリ:${cat}`);
-          if(du !== null){
-            if(du < 0) info.push(`期限切れ`);
-            else info.push(`期限:${du}日`);
-          }
+          if(du!==null){ if(du<0) info.push("期限切れ"); else info.push(`期限:${du}日`); }
         }else{
           info.push("手動メモ");
         }
-
         return `
-          <div class="buyCard ${isAuto ? "auto" : "manual"}" data-buyid="${escapeHtml(b.id)}">
+          <div class="buyCard ${isAuto?"auto":"manual"}" data-buyid="${escapeHtml(b.id)}" data-cat="${escapeHtml(cat)}">
             <div class="buyLeft">
-              <div class="buyTitle" style="${b.done ? "text-decoration:line-through; opacity:.7" : ""}">
+              <div class="buyTitle" style="${b.done?"text-decoration:line-through;opacity:.6":""}">
                 <span class="buyName" title="${escapeHtml(nameText)}">${escapeHtml(nameText)}</span>
-                <span class="buyQtyChip">${escapeHtml(qtyText)}</span>
+                <span class="buyQtyChip" style="color:var(--muted);font-size:13px;margin-left:6px;">${escapeHtml(qtyText)}</span>
               </div>
-
               <div class="buySub">
-                <span class="tag">${isAuto ? "自動（在庫連動）" : "手動"}</span>
-                ${b.done ? `<span class="tag ok">完了</span>` : `<span class="tag warn">未購入</span>`}
+                <span class="tag">${isAuto?"自動（在庫連動）":"手動"}</span>
+                ${b.done?`<span class="tag ok">完了</span>`:`<span class="tag warn">未購入</span>`}
                 ${info.map(p=>`<span class="tag">${escapeHtml(p)}</span>`).join("")}
               </div>
             </div>
-
             <div class="buyActions">
-              ${isAuto && it ? `
+              ${isAuto&&it?`
                 <div class="quickRow">
                   <button class="btn small ok" data-pact="applySuggested" title="目安分反映">目安</button>
                   <button class="btn small secondary" data-pact="apply1">+1</button>
@@ -1181,8 +1227,8 @@
                   <input type="number" min="1" step="1" value="${it.buyQty}" data-pfield="n" />
                   <button class="btn small ok" data-pact="applyN">反映</button>
                 </div>
-              ` : `
-                <button class="checkBtn ${b.done ? "done" : ""}" data-pact="toggle">${b.done ? "完了✓" : "チェック"}</button>
+              `:`
+                <button class="checkBtn ${b.done?"done":""}" data-pact="toggle">${b.done?"完了✓":"チェック"}</button>
               `}
               <button class="btn small danger" data-pact="del">削除</button>
             </div>
@@ -1191,28 +1237,18 @@
       }
 
       function renderNotice(){
-        const unboughtAuto = buy.filter(b => b.type==="auto" && !b.done).length;
-        const dismissedAt = parseInt(localStorage.getItem(LS_NOTICE_DISMISS) || "0", 10) || 0;
-        const recentlyDismissed = (Date.now() - dismissedAt) < (6 * 60 * 60 * 1000);
-
+        const unboughtAuto = buy.filter(b=>b.type==="auto"&&!b.done).length;
+        const dismissedAt = parseInt(localStorage.getItem(LS_NOTICE_DISMISS)||"0",10)||0;
+        const recentlyDismissed = (Date.now()-dismissedAt)<(6*60*60*1000);
         noticeCount.textContent = String(unboughtAuto);
-        if(unboughtAuto > 0 && !recentlyDismissed){
-          noticebar.classList.add("show");
-        }else{
-          noticebar.classList.remove("show");
-        }
-
-        if(unboughtAuto > 0){
-          buyBadge.style.display = "";
-          buyBadge.textContent = String(unboughtAuto);
-        }else{
-          buyBadge.style.display = "none";
-        }
+        if(unboughtAuto>0&&!recentlyDismissed) noticebar.classList.add("show");
+        else noticebar.classList.remove("show");
+        if(unboughtAuto>0){ buyBadge.style.display=""; buyBadge.textContent=String(unboughtAuto); }
+        else buyBadge.style.display="none";
       }
 
       function render(){
         rebuildCategoryOptions();
-
         kpiTotal.textContent = String(items.length);
         kpiNeedBuy.textContent = String(items.filter(needBuy).length);
         kpiExpire.textContent = String(items.filter(isExpireSoon).length);
@@ -1222,473 +1258,342 @@
         const mode = filterModeEl.value;
 
         const filtered = items
-          .filter(it => {
-            const hitQ = !q || (it.name + " " + it.category + " " + it.note + " " + (it.barcode||"")).toLowerCase().includes(q);
-            const hitC = !cat || (it.category||"") === cat;
-            const hitM =
-              mode === "all" ? true :
-              mode === "needbuy" ? needBuy(it) :
-              mode === "expire" ? isExpireSoon(it) :
-              true;
-            return hitQ && hitC && hitM;
+          .filter(it=>{
+            const hitQ = !q||(it.name+" "+it.category+" "+it.note+" "+(it.barcode||"")).toLowerCase().includes(q);
+            const hitC = !cat||(it.category||"")===cat;
+            const hitM = mode==="all"?true:mode==="needbuy"?needBuy(it):mode==="expire"?isExpireSoon(it):true;
+            return hitQ&&hitC&&hitM;
           })
-          .sort((a,b) => {
-            const na = needBuy(a) ? 0 : 1;
-            const nb = needBuy(b) ? 0 : 1;
-            if(na !== nb) return na - nb;
-            const ea = isExpireSoon(a) ? 0 : 1;
-            const eb = isExpireSoon(b) ? 0 : 1;
-            if(ea !== eb) return ea - eb;
-            return (b.updatedAt||0) - (a.updatedAt||0);
+          .sort((a,b)=>{
+            const na=needBuy(a)?0:1, nb=needBuy(b)?0:1;
+            if(na!==nb) return na-nb;
+            const ea=isExpireSoon(a)?0:1, eb=isExpireSoon(b)?0:1;
+            if(ea!==eb) return ea-eb;
+            return (b.updatedAt||0)-(a.updatedAt||0);
           });
 
         listEl.innerHTML = filtered.length
-          ? filtered.map(itemRow).join("")
-          : `<div style="padding:14px; color:var(--muted);">表示する品目がありません。</div>`;
+          ?filtered.map(itemRow).join("")
+          :`<div style="padding:14px;color:var(--muted);">表示する品目がありません。</div>`;
 
-        const sortedBuy = [...buy].sort((a,b)=> (a.done===b.done)? (b.createdAt-a.createdAt) : (a.done?1:-1));
+        const sortedBuy = [...buy].sort((a,b)=>(a.done===b.done)?(b.createdAt-a.createdAt):(a.done?1:-1));
         buyListEl.innerHTML = sortedBuy.length
-          ? sortedBuy.map(buyRow).join("")
-          : `<div style="padding:14px; color:var(--muted);">買い物リストは空です。</div>`;
+          ?sortedBuy.map(buyRow).join("")
+          :`<div style="padding:14px;color:var(--muted);">買い物リストは空です。</div>`;
 
         const pmBase = [...sortedBuy].sort((a,b)=>{
-          const ta = (a.type==="auto") ? 0 : 1;
-          const tb = (b.type==="auto") ? 0 : 1;
-          if(ta !== tb) return ta - tb;
-          if(a.done !== b.done) return a.done ? 1 : -1;
-          return b.createdAt - a.createdAt;
+          const ta=(a.type==="auto")?0:1, tb=(b.type==="auto")?0:1;
+          if(ta!==tb) return ta-tb;
+          if(a.done!==b.done) return a.done?1:-1;
+          return b.createdAt-a.createdAt;
         });
-
-        const pmList = pmShowAllDone ? pmBase : pmBase.filter(b=>!b.done);
-
-        const autoCnt = buy.filter(b=>b.type==="auto" && !b.done).length;
-        const manualCnt = buy.filter(b=>b.type==="manual" && !b.done).length;
+        const pmList = pmShowAllDone?pmBase:pmBase.filter(b=>!b.done);
+        const autoCnt = buy.filter(b=>b.type==="auto"&&!b.done).length;
+        const manualCnt = buy.filter(b=>b.type==="manual"&&!b.done).length;
         pmCount.textContent = `未購入 ${buy.filter(b=>!b.done).length}`;
         pmAutoCount.textContent = `自動 ${autoCnt}`;
         pmManualCount.textContent = `手動 ${manualCnt}`;
-
         purchaseListEl.innerHTML = pmList.length
-          ? pmList.map(buyCard).join("")
-          : `<div style="padding:14px; color:var(--muted);">表示する項目がありません。</div>`;
+          ?pmList.map(buyCard).join("")
+          :`<div style="padding:14px;color:var(--muted);">表示する項目がありません。</div>`;
 
         renderNotice();
       }
 
       function clearForm(){
-        f.id.value = "";
-        f.name.value = "";
-        f.category.value = "";
-        f.barcode.value = "";   // ★追加：クリア時にバーコードも消す
-        f.unit.value = "";
-        f.expiry.value = "";
-        f.qty.value = 0;
-        f.reorder.value = 0;
-        f.buyQty.value = 1;
-        f.note.value = "";
+        f.id.value=""; f.name.value=""; f.category.value=""; f.barcode.value="";
+        f.unit.value=""; f.expiry.value=""; f.qty.value=0;
+        f.reorder.value=0; f.buyQty.value=1; f.note.value="";
       }
-
       function upsertItem(data){
         const now = Date.now();
         const it = {
-          id: data.id || uid(),
+          id: data.id||uid(),
           name: (data.name||"").trim(),
           category: (data.category||"").trim(),
-          barcode: (data.barcode||"").trim(),   // ★追加：保存対象
+          barcode: (data.barcode||"").trim(),
           unit: (data.unit||"").trim(),
           expiry: (data.expiry||"").trim(),
-          qty: Math.max(0, parseInt(data.qty,10) || 0),
-          reorder: Math.max(0, parseInt(data.reorder,10) || 0),
-          buyQty: Math.max(1, parseInt(data.buyQty,10) || 1),
+          qty: Math.max(0,parseInt(data.qty,10)||0),
+          reorder: Math.max(0,parseInt(data.reorder,10)||0),
+          buyQty: Math.max(1,parseInt(data.buyQty,10)||1),
           note: (data.note||"").trim(),
           updatedAt: now,
         };
-        const idx = items.findIndex(x => x.id === it.id);
-        if(idx >= 0) items[idx] = it;
-        else items.unshift(it);
-        save();
-        syncAutoBuy();
-        render();
+        const idx = items.findIndex(x=>x.id===it.id);
+        if(idx>=0) items[idx]=it; else items.unshift(it);
+        save(); syncAutoBuy(); render();
       }
-
       function removeItem(id){
-        items = items.filter(x => x.id !== id);
-        save();
-        syncAutoBuy();
-        render();
+        items = items.filter(x=>x.id!==id);
+        save(); syncAutoBuy(); render();
       }
-
       function adjustQty(id, delta){
-        const it = items.find(x => x.id === id);
+        const it = items.find(x=>x.id===id);
         if(!it) return;
-        it.qty = Math.max(0, (parseInt(it.qty,10)||0) + delta);
+        it.qty = Math.max(0,(parseInt(it.qty,10)||0)+delta);
         it.updatedAt = Date.now();
-        save();
-        syncAutoBuy();
-        render();
+        save(); syncAutoBuy(); render();
       }
-
       function applyBoughtForAuto(buyId, n){
-        const b = buy.find(x => x.id === buyId);
-        if(!b || b.type !== "auto") return;
-        const it = items.find(x => x.id === b.itemId);
+        const b = buy.find(x=>x.id===buyId);
+        if(!b||b.type!=="auto") return;
+        const it = items.find(x=>x.id===b.itemId);
         if(!it) return;
-
-        const add = Math.max(1, parseInt(n,10) || 0);
-        it.qty = Math.max(0, it.qty + add);
+        const add = Math.max(1,parseInt(n,10)||0);
+        it.qty = Math.max(0,it.qty+add);
         it.updatedAt = Date.now();
-
-        save();
-        syncAutoBuy();
-        render();
-
+        save(); syncAutoBuy(); render();
         try{ navigator.vibrate?.(20); }catch{}
       }
-
       function addManualBuy(text){
         const t = (text||"").trim();
         if(!t) return;
-        const exists = buy.some(b => b.type==="manual" && !b.done && (b.text||"").trim() === t);
-        if(!exists){
-          buy.unshift({id: uid(), type:"manual", text: t, done:false, createdAt: Date.now()});
-          save(); render();
-        }
+        const exists = buy.some(b=>b.type==="manual"&&!b.done&&(b.text||"").trim()===t);
+        if(!exists){ buy.unshift({id:uid(),type:"manual",text:t,done:false,createdAt:Date.now()}); save(); render(); }
       }
-
       function toggleBuy(id){
-        const b = buy.find(x => x.id === id);
+        const b = buy.find(x=>x.id===id);
         if(!b) return;
-        b.done = !b.done;
-        save(); render();
+        b.done=!b.done; save(); render();
       }
-
       function deleteBuy(id){
-        buy = buy.filter(x => x.id !== id);
-        save(); render();
+        buy = buy.filter(x=>x.id!==id); save(); render();
       }
-
       function clearDone(){
-        buy = buy.filter(b => !b.done);
-        save(); render();
+        buy = buy.filter(b=>!b.done); save(); render();
       }
-
       function copyUnbought(){
         const lines = buy
-          .filter(b => !b.done)
-          .map(b => {
-            if(b.type === "manual") return b.text || "";
-            const it = items.find(x => x.id === b.itemId);
+          .filter(b=>!b.done)
+          .map(b=>{
+            if(b.type==="manual") return b.text||"";
+            const it = items.find(x=>x.id===b.itemId);
             if(!it) return "";
-            const unit = it.unit || "";
-            const cat = it.category ? `（${it.category}）` : "";
+            const unit = it.unit||"";
+            const cat = it.category?`（${it.category}）`:"";
             return `${it.name} ${it.buyQty}${unit}${cat}`;
           })
           .filter(Boolean);
-
-        const text = lines.join("\n") || "（未購入は空です）";
-        navigator.clipboard?.writeText(text).then(()=> {
-          alert("買い物メモをコピーしました。");
-        }).catch(()=> {
-          prompt("コピーできない場合は、下の内容を手動でコピーしてください。", text);
-        });
+        const text = lines.join("\n")||"（未購入は空です）";
+        navigator.clipboard?.writeText(text).then(()=>alert("買い物メモをコピーしました。"))
+          .catch(()=>prompt("コピーできない場合は手動でコピーしてください。",text));
       }
 
-      function packState(){
-        return { v: 3, items, buy, exportedAt: new Date().toISOString() };
-      }
+      function packState(){ return {v:3,items,buy,exportedAt:new Date().toISOString()}; }
       function encodeShareCode(obj){
         const json = JSON.stringify(obj);
         const bytes = new TextEncoder().encode(json);
-        let bin = "";
-        bytes.forEach(b => bin += String.fromCharCode(b));
+        let bin=""; bytes.forEach(b=>bin+=String.fromCharCode(b));
         return btoa(bin);
       }
       function decodeShareCode(code){
         const bin = atob(code.trim());
-        const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
-        const json = new TextDecoder().decode(bytes);
-        return JSON.parse(json);
+        const bytes = Uint8Array.from(bin,c=>c.charCodeAt(0));
+        return JSON.parse(new TextDecoder().decode(bytes));
       }
       function restoreFromObject(obj){
-        if(!obj || !obj.items || !obj.buy) throw new Error("形式が不正です。");
-        items = obj.items;
-        buy = obj.buy;
-        normalize();
-        save();
-        syncAutoBuy();
-        render();
+        if(!obj||!obj.items||!obj.buy) throw new Error("形式が不正です。");
+        items=obj.items; buy=obj.buy;
+        normalize(); save(); syncAutoBuy(); render();
       }
       function downloadJSON(){
-        const blob = new Blob([JSON.stringify(packState(), null, 2)], {type:"application/json"});
+        const blob = new Blob([JSON.stringify(packState(),null,2)],{type:"application/json"});
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
-        a.href = url;
-        const ts = new Date();
-        const y = ts.getFullYear();
-        const m = String(ts.getMonth()+1).padStart(2,"0");
-        const d = String(ts.getDate()).padStart(2,"0");
-        a.download = `inventory_backup_${y}${m}${d}.json`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
+        a.href=url;
+        const ts=new Date();
+        a.download=`inventory_backup_${ts.getFullYear()}${String(ts.getMonth()+1).padStart(2,"0")}${String(ts.getDate()).padStart(2,"0")}.json`;
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
       }
 
-      // ---- UI events
-      tabInv.addEventListener("click", () => {
-        tabInv.classList.add("active");
-        tabBuy.classList.remove("active");
-        viewInv.style.display = "";
-        viewBuy.style.display = "none";
-        window.scrollTo({top:0, behavior:"smooth"});
+      // ===== UI Events =====
+      tabInv.addEventListener("click",()=>{
+        tabInv.classList.add("active"); tabBuy.classList.remove("active");
+        viewInv.style.display=""; viewBuy.style.display="none";
+        window.scrollTo({top:0,behavior:"smooth"});
       });
-      tabBuy.addEventListener("click", () => {
-        tabBuy.classList.add("active");
-        tabInv.classList.remove("active");
-        viewInv.style.display = "none";
-        viewBuy.style.display = "";
-        window.scrollTo({top:0, behavior:"smooth"});
+      tabBuy.addEventListener("click",()=>{
+        tabBuy.classList.add("active"); tabInv.classList.remove("active");
+        viewInv.style.display="none"; viewBuy.style.display="";
+        window.scrollTo({top:0,behavior:"smooth"});
       });
 
-      noticebar.addEventListener("click", (e) => {
-        if(e.target === noticeDismiss) return;
-        tabBuy.click();
-      });
-      noticeDismiss.addEventListener("click", (e) => {
+      noticebar.addEventListener("click",(e)=>{ if(e.target===noticeDismiss) return; tabBuy.click(); });
+      noticeDismiss.addEventListener("click",(e)=>{
         e.stopPropagation();
-        localStorage.setItem(LS_NOTICE_DISMISS, String(Date.now()));
+        localStorage.setItem(LS_NOTICE_DISMISS,String(Date.now()));
         renderNotice();
       });
 
-      form.addEventListener("submit", (e) => {
+      form.addEventListener("submit",(e)=>{
         e.preventDefault();
-
-        // ★保存前にカテゴリ自動補完＆表記ゆれ統一
         autoFillCategoryIfEmpty();
         f.category.value = normalizeCategory(f.category.value);
-
         upsertItem({
-          id: f.id.value,
-          name: f.name.value,
-          category: f.category.value,
-          barcode: f.barcode.value,   // ★追加：保存
-          unit: f.unit.value,
-          expiry: f.expiry.value,
-          qty: f.qty.value,
-          reorder: f.reorder.value,
-          buyQty: f.buyQty.value,
-          note: f.note.value,
+          id:f.id.value, name:f.name.value, category:f.category.value,
+          barcode:f.barcode.value, unit:f.unit.value, expiry:f.expiry.value,
+          qty:f.qty.value, reorder:f.reorder.value, buyQty:f.buyQty.value, note:f.note.value,
         });
-
-        // 保存時：バーコードがあればこの端末辞書に登録（自動で育つ）
-        const jan = (f.barcode?.value || "").trim();
-        if (jan && f.name.value.trim()) {
+        const jan = (f.barcode?.value||"").trim();
+        if(jan&&f.name.value.trim()){
           productsLocal[jan] = {
-            name: f.name.value.trim(),
-            category: f.category.value.trim(),
-            unit: f.unit.value.trim(),
-            note: f.note.value.trim()
+            name:f.name.value.trim(), category:f.category.value.trim(),
+            unit:f.unit.value.trim(), note:f.note.value.trim()
           };
           saveProductsLocal();
         }
-
         clearForm();
+        // 保存後フォームを閉じる
+        formOpen=false;
+        formToggle.classList.remove("open");
+        formBody.classList.remove("open");
+        formToggle.querySelector("span:first-child").textContent="▼ フォームを開く";
       });
 
-      // ★バーコード手入力/貼り付け時にも反映（input/change/blur）
-const onBarcode = () => {
-  applyProductToForm(f.barcode.value);
-  autoFillCategoryIfEmpty();
-};
+      const onBarcode=()=>{ applyProductToForm(f.barcode.value); autoFillCategoryIfEmpty(); };
+      f.barcode?.addEventListener("input",onBarcode);
+      f.barcode?.addEventListener("change",onBarcode);
+      f.barcode?.addEventListener("blur",onBarcode);
+      f.name?.addEventListener("input",()=>autoFillCategoryIfEmpty());
+      f.note?.addEventListener("input",()=>autoFillCategoryIfEmpty());
 
-f.barcode?.addEventListener("input", onBarcode);  // 入力中に反映
-f.barcode?.addEventListener("change", onBarcode); // 確定時に反映
-f.barcode?.addEventListener("blur", onBarcode);   // フォーカス外れで反映
+      el("btnClear").addEventListener("click",clearForm);
 
-      // ★品名/メモを入れたらカテゴリ推測（未入力時のみ）
-      f.name?.addEventListener("input", () => autoFillCategoryIfEmpty());
-      f.note?.addEventListener("input", () => autoFillCategoryIfEmpty());
-
-      el("btnClear").addEventListener("click", clearForm);
-
-      listEl.addEventListener("click", (e) => {
+      listEl.addEventListener("click",(e)=>{
         const btn = e.target.closest("button");
         if(!btn) return;
         const row = e.target.closest(".item");
         const id = row?.dataset?.itemid;
         if(!id) return;
         const act = btn.dataset.act;
-
-        if(act === "inc") adjustQty(id, +1);
-        if(act === "dec") adjustQty(id, -1);
-        if(act === "del"){
-          if(confirm("この品目を削除しますか？")) removeItem(id);
-        }
-        if(act === "edit"){
-          const it = items.find(x => x.id === id);
+        if(act==="inc") adjustQty(id,+1);
+        if(act==="dec") adjustQty(id,-1);
+        if(act==="del"){ if(confirm("この品目を削除しますか？")) removeItem(id); }
+        if(act==="edit"){
+          const it = items.find(x=>x.id===id);
           if(!it) return;
-          f.id.value = it.id;
-          f.name.value = it.name;
-          f.category.value = it.category;
-          f.barcode.value = it.barcode || ""; // ★追加：編集で復元
-          f.unit.value = it.unit;
-          f.expiry.value = it.expiry;
-          f.qty.value = it.qty;
-          f.reorder.value = it.reorder;
-          f.buyQty.value = it.buyQty;
-          f.note.value = it.note;
-          window.scrollTo({top:0, behavior:"smooth"});
+          f.id.value=it.id; f.name.value=it.name; f.category.value=it.category;
+          f.barcode.value=it.barcode||""; f.unit.value=it.unit; f.expiry.value=it.expiry;
+          f.qty.value=it.qty; f.reorder.value=it.reorder; f.buyQty.value=it.buyQty; f.note.value=it.note;
+          // 編集時にフォームを開く
+          formOpen=true;
+          formToggle.classList.add("open");
+          formBody.classList.add("open");
+          formToggle.querySelector("span:first-child").textContent="▼ フォームを閉じる";
+          window.scrollTo({top:0,behavior:"smooth"});
         }
       });
 
-      buyListEl.addEventListener("click", (e) => {
+      buyListEl.addEventListener("click",(e)=>{
         const btn = e.target.closest("button");
         if(!btn) return;
         const row = e.target.closest(".item");
         const id = row?.dataset?.buyid;
         if(!id) return;
         const act = btn.dataset.bact;
-        if(act === "toggle") toggleBuy(id);
-        if(act === "del") deleteBuy(id);
+        if(act==="toggle") toggleBuy(id);
+        if(act==="del") deleteBuy(id);
       });
 
-      purchaseListEl.addEventListener("click", (e) => {
+      purchaseListEl.addEventListener("click",(e)=>{
         const btn = e.target.closest("button");
         if(!btn) return;
         const card = e.target.closest(".buyCard");
         const id = card?.dataset?.buyid;
         if(!id) return;
-
         const act = btn.dataset.pact;
-
-        if(act === "toggle") toggleBuy(id);
-        if(act === "del") deleteBuy(id);
-
-        if(act === "applySuggested"){
-          const b = buy.find(x => x.id === id);
-          if(!b || b.type!=="auto") return;
-          const it = items.find(x => x.id === b.itemId);
+        if(act==="toggle") toggleBuy(id);
+        if(act==="del") deleteBuy(id);
+        if(act==="applySuggested"){
+          const b = buy.find(x=>x.id===id);
+          if(!b||b.type!=="auto") return;
+          const it = items.find(x=>x.id===b.itemId);
           if(!it) return;
-          applyBoughtForAuto(id, it.buyQty);
+          applyBoughtForAuto(id,it.buyQty);
         }
-        if(act === "apply1") applyBoughtForAuto(id, 1);
-
-        if(act === "applyN"){
+        if(act==="apply1") applyBoughtForAuto(id,1);
+        if(act==="applyN"){
           const nInput = card.querySelector('input[data-pfield="n"]');
-          const n = nInput ? nInput.value : "1";
-          applyBoughtForAuto(id, n);
+          applyBoughtForAuto(id,nInput?nInput.value:"1");
         }
       });
 
-      qEl.addEventListener("input", render);
-      filterCategoryEl.addEventListener("change", render);
-      filterModeEl.addEventListener("change", render);
+      filterCategoryEl.addEventListener("change",render);
+      filterModeEl.addEventListener("change",render);
 
-      el("btnCopy").addEventListener("click", copyUnbought);
-      el("pmCopy").addEventListener("click", copyUnbought);
-
-      el("btnClearDone").addEventListener("click", () => {
-        if(confirm("完了した項目を削除しますか？")) clearDone();
+      el("btnCopy").addEventListener("click",copyUnbought);
+      el("pmCopy").addEventListener("click",copyUnbought);
+      el("btnClearDone").addEventListener("click",()=>{ if(confirm("完了した項目を削除しますか？")) clearDone(); });
+      el("btnBuyAdd").addEventListener("click",()=>{
+        addManualBuy(el("buyAddText").value);
+        el("buyAddText").value="";
       });
-
-      el("btnBuyAdd").addEventListener("click", () => {
-        const t = el("buyAddText").value;
-        addManualBuy(t);
-        el("buyAddText").value = "";
-      });
-
-      pmShowAll.addEventListener("click", () => {
-        pmShowAllDone = !pmShowAllDone;
-        pmShowAll.textContent = pmShowAllDone ? "未購入だけ表示" : "完了も表示";
+      pmShowAll.addEventListener("click",()=>{
+        pmShowAllDone=!pmShowAllDone;
+        pmShowAll.textContent = pmShowAllDone?"未購入だけ表示":"完了も表示";
         render();
       });
-
-      el("btnReset").addEventListener("click", () => {
+      el("btnReset").addEventListener("click",()=>{
         if(confirm("すべてのデータを消去します。本当によろしいですか？")){
-          items = [];
-          buy = [];
-          save();
-          render();
+          items=[]; buy=[]; save(); render();
         }
       });
-
-      el("btnDemo").addEventListener("click", () => {
-        if(items.length > 0 && !confirm("既存データがあるけどサンプルを追加しますか？")) return;
-        const demo = [
-          {name:"牛乳", category:"冷蔵庫", unit:"本", qty:1, reorder:0, buyQty:2, expiry: nextDate(3), note:"1L", barcode:""},
-          {name:"卵", category:"冷蔵庫", unit:"パック", qty:0, reorder:1, buyQty:1, expiry: nextDate(10), note:"10個", barcode:""},
-          {name:"冷凍唐揚げ", category:"冷凍庫", unit:"袋", qty:2, reorder:2, buyQty:2, expiry:"", note:"よく食べる", barcode:""},
-          {name:"冷凍うどん", category:"冷凍庫", unit:"袋", qty:1, reorder:2, buyQty:3, expiry:"", note:"", barcode:""},
-          {name:"ティッシュ", category:"日用品", unit:"箱", qty:2, reorder:2, buyQty:5, expiry:"", note:"", barcode:""},
-          {name:"トイレットペーパー", category:"日用品", unit:"ロール", qty:4, reorder:6, buyQty:12, expiry:"", note:"ダブル", barcode:""},
-          {name:"米", category:"常温", unit:"kg", qty:2, reorder:3, buyQty:5, expiry:"", note:"", barcode:""},
+      el("btnDemo").addEventListener("click",()=>{
+        if(items.length>0&&!confirm("既存データがあるけどサンプルを追加しますか？")) return;
+        const demo=[
+          {name:"牛乳",category:"冷蔵庫",unit:"本",qty:1,reorder:0,buyQty:2,expiry:nextDate(3),note:"1L",barcode:""},
+          {name:"卵",category:"冷蔵庫",unit:"パック",qty:0,reorder:1,buyQty:1,expiry:nextDate(10),note:"10個",barcode:""},
+          {name:"冷凍唐揚げ",category:"冷凍庫",unit:"袋",qty:2,reorder:2,buyQty:2,expiry:"",note:"よく食べる",barcode:""},
+          {name:"冷凍うどん",category:"冷凍庫",unit:"袋",qty:1,reorder:2,buyQty:3,expiry:"",note:"",barcode:""},
+          {name:"ティッシュ",category:"日用品",unit:"箱",qty:2,reorder:2,buyQty:5,expiry:"",note:"",barcode:""},
+          {name:"トイレットペーパー",category:"日用品",unit:"ロール",qty:4,reorder:6,buyQty:12,expiry:"",note:"ダブル",barcode:""},
+          {name:"米",category:"常温",unit:"kg",qty:2,reorder:3,buyQty:5,expiry:"",note:"",barcode:""},
         ];
         for(const d of demo) upsertItem(d);
       });
 
       function nextDate(days){
-        const d = new Date();
-        d.setDate(d.getDate() + days);
-        const y = d.getFullYear();
-        const m = String(d.getMonth()+1).padStart(2,"0");
-        const dd = String(d.getDate()).padStart(2,"0");
-        return `${y}-${m}-${dd}`;
+        const d=new Date(); d.setDate(d.getDate()+days);
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
       }
 
-      // Share dialog
-      function openDialog(){ dialog.classList.add("open"); }
-      function closeDialog(){ dialog.classList.remove("open"); }
-      el("btnShare").addEventListener("click", () => { openDialog(); shareArea.value=""; });
-      el("btnCloseDialog").addEventListener("click", closeDialog);
-      dialog.addEventListener("click", (e) => { if(e.target === dialog) closeDialog(); });
-
-      el("btnMakeCode").addEventListener("click", () => {
-        const code = encodeShareCode(packState());
-        shareArea.value = code;
-        shareArea.focus();
-        shareArea.select();
-        navigator.clipboard?.writeText(code).then(()=> alert("共有コードをコピーしました。")).catch(()=>{});
+      const openDialog=()=>dialog.classList.add("open");
+      const closeDialog=()=>dialog.classList.remove("open");
+      el("btnShare").addEventListener("click",()=>{ openDialog(); shareArea.value=""; });
+      el("btnCloseDialog").addEventListener("click",closeDialog);
+      dialog.addEventListener("click",(e)=>{ if(e.target===dialog) closeDialog(); });
+      el("btnMakeCode").addEventListener("click",()=>{
+        const code=encodeShareCode(packState());
+        shareArea.value=code; shareArea.focus(); shareArea.select();
+        navigator.clipboard?.writeText(code).then(()=>alert("共有コードをコピーしました。")).catch(()=>{});
       });
-
-      el("btnRestoreCode").addEventListener("click", () => {
-        const t = (shareArea.value||"").trim();
+      el("btnRestoreCode").addEventListener("click",()=>{
+        const t=(shareArea.value||"").trim();
         if(!t) return alert("共有コード（またはJSON）を貼り付けてください。");
         try{
           if(t.startsWith("{")) restoreFromObject(JSON.parse(t));
           else restoreFromObject(decodeShareCode(t));
-          alert("復元しました。");
-          closeDialog();
-        }catch(err){
-          alert("復元に失敗しました。コード/JSONが正しいか確認してください。");
-        }
+          alert("復元しました。"); closeDialog();
+        }catch{ alert("復元に失敗しました。コード/JSONが正しいか確認してください。"); }
       });
-
-      el("btnDownload").addEventListener("click", downloadJSON);
-      el("btnUpload").addEventListener("click", () => fileIn.click());
-      fileIn.addEventListener("change", async () => {
-        const file = fileIn.files?.[0];
-        if(!file) return;
+      el("btnDownload").addEventListener("click",downloadJSON);
+      el("btnUpload").addEventListener("click",()=>fileIn.click());
+      fileIn.addEventListener("change",async()=>{
+        const file=fileIn.files?.[0]; if(!file) return;
         try{
-          const txt = await file.text();
-          restoreFromObject(JSON.parse(txt));
-          alert("JSONから復元しました。");
-          closeDialog();
-        }catch{
-          alert("読み込みに失敗しました（JSON形式を確認してください）。");
-        }finally{
-          fileIn.value = "";
-        }
+          restoreFromObject(JSON.parse(await file.text()));
+          alert("JSONから復元しました。"); closeDialog();
+        }catch{ alert("読み込みに失敗しました（JSON形式を確認してください）。"); }
+        finally{ fileIn.value=""; }
       });
 
-      // Initial
       load();
-      loadProductsBase().then(() => {
-        if (f.barcode?.value) {
-          applyProductToForm(f.barcode.value);
-          autoFillCategoryIfEmpty();
-        }
+      loadProductsBase().then(()=>{
+        if(f.barcode?.value){ applyProductToForm(f.barcode.value); autoFillCategoryIfEmpty(); }
       });
       render();
     })();
   </script>
 </body>
-        </html>
+</html>
